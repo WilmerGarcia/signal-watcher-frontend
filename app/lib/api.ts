@@ -1,43 +1,55 @@
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
-export const setToken = (token: string) => {
+const setToken = (token: string) => {
   if (typeof window !== "undefined") {
     localStorage.setItem("access_token", token);
   }
 };
 
-export const getToken = (): string | null => {
+const getToken = (): string | null => {
   if (typeof window !== "undefined") {
     return localStorage.getItem("access_token");
   }
   return null;
 };
 
+const setUser = (user: object) => {
+  if (typeof window !== "undefined") {
+    localStorage.setItem("user", JSON.stringify(user));
+  }
+};
+
 // Helper de fetch con headers comunes
 async function apiFetch(endpoint: string, options: RequestInit = {}) {
   const token = getToken();
 
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
+  try {
+    const res = await fetch(`${BASE_URL}${endpoint}`, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
 
-  if (!res.ok) {
-    const error = await res.json().catch(() => ({}));
-    throw new Error(error.error || `Error en ${endpoint}`);
+    if (!res.ok) {
+      const error = await res.json().catch(() => ({ error: `Error en ${endpoint}` }));
+      throw new Error(error.error || `Error en ${endpoint}`);
+    }
+
+    return res.json();
+  } catch (error) {
+    console.error(`❌ Error en la llamada a ${endpoint}:`, error);
+    throw error;  // Relanzamos el error para que sea manejado por el código que llame la función
   }
-
-  return res.json();
 }
 
-export async function register(email: string, password: string, role: string = "USER") {
+// Register
+export async function register(email: string, password: string, role: string = "USER", name: string) {
   return apiFetch("/api/auth/register", {
     method: "POST",
-    body: JSON.stringify({ email, password, role }),
+    body: JSON.stringify({ email, password, role, name }),
   });
 }
 
@@ -49,10 +61,12 @@ export async function login(email: string, password: string) {
   });
   if (data.access_token) {
     setToken(data.access_token);
+    setUser(data.user);
   }
   return data;
 }
 
+// API AI
 export async function analyzeText(text: string) {
   return apiFetch("/api/analize", {
     method: "POST",
@@ -60,12 +74,14 @@ export async function analyzeText(text: string) {
   });
 }
 
+// Create events with AI
 export async function simulateEvent() {
   return apiFetch("/api/analize/simulation", {
     method: "POST",
   });
 }
 
+// Get events
 export async function getEvents(params: {
   label?: string;
   severity?: string;
@@ -73,13 +89,11 @@ export async function getEvents(params: {
   page?: number;
   limit?: number;
 } = {}) {
-  const query = new URLSearchParams(
-    params as Record<string, string>
-  ).toString();
+  const query = new URLSearchParams(params as Record<string, string>).toString();
   return apiFetch(`/api/events?${query}`);
 }
 
-
+// Create WatchList
 export async function createWatchList(name: string, keywords: string[]) {
   return apiFetch("/api/watchlists", {
     method: "POST",
@@ -87,11 +101,12 @@ export async function createWatchList(name: string, keywords: string[]) {
   });
 }
 
+// Get WatchList
 export async function getWatchLists(page = 1, limit = 10) {
   return apiFetch(`/api/watchlists?page=${page}&limit=${limit}`);
 }
 
-// Nueva función para actualizar una Watchlist
+// Update Watchlist
 export async function updateWatchList(id: string, name: string, keywords: string[]) {
   return apiFetch(`/api/watchlists/${id}`, {
     method: "PUT",
@@ -99,7 +114,7 @@ export async function updateWatchList(id: string, name: string, keywords: string
   });
 }
 
-// Nueva función para eliminar una Watchlist
+// Delete Watchlist
 export async function deleteWatchList(id: string) {
   return apiFetch(`/api/watchlists/${id}`, {
     method: "DELETE",

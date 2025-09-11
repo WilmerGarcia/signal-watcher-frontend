@@ -1,4 +1,6 @@
 export type Role = "ADMIN" | "ANALYST" | "USER";
+export type Severity = "BAJA" | "MEDIA" | "ALTA" | "CRÍTICA";
+export type State = "NUEVO" | "EN_PROGRESO" | "RESUELTO" | "DESCARTADO";
 
 export interface User {
   id: string;

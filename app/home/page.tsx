@@ -6,6 +6,8 @@ import Link from "next/link";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import CreateWatchListModal from "../components/WatchListModal";
+import { ToastContainer, toast } from "react-toastify"; // Importa ToastContainer y toast
+import "react-toastify/dist/ReactToastify.css"; // Importa los estilos de los toasts
 
 export default function HomePage() {
   const [watchlists, setWatchlists] = useState<WatchList[]>([]);
@@ -25,16 +27,16 @@ export default function HomePage() {
   const handleCreate = async (name: string, keywords: string[]) => {
     try {
       const res = await createWatchList(name, keywords);
-      alert(`Watchlist creada: ${res.name}`);
+      toast.success(`Watchlist creada: ${res.name}`); // Mostrar toast de éxito
       getWatchLists(1).then((res: Pagination<WatchList>) => {
         setWatchlists(res.data);
         setTotalPages(res.pagination.totalPages);
       });
     } catch (err: unknown) {
       if (err instanceof Error) {
-        alert(err.message);
+        toast.error(`Error: ${err.message}`); // Mostrar toast de error
       } else {
-        alert("An unexpected error occurred.");
+        toast.error("An unexpected error occurred.");
       }
     }
   };
@@ -43,16 +45,16 @@ export default function HomePage() {
     if (window.confirm("¿Estás seguro de que deseas eliminar esta Watchlist?")) {
       try {
         await deleteWatchList(id);
-        alert("Watchlist eliminada.");
+        toast.success("Watchlist eliminada.");
         getWatchLists(1).then((res: Pagination<WatchList>) => {
           setWatchlists(res.data);
           setTotalPages(res.pagination.totalPages);
         });
       } catch (err: unknown) {
         if (err instanceof Error) {
-          alert(err.message);
+          toast.error(`Error: ${err.message}`);
         } else {
-          alert("An unexpected error occurred.");
+          toast.error("An unexpected error occurred.");
         }
       }
     }
@@ -66,7 +68,7 @@ export default function HomePage() {
   const handleUpdate = async (id: string, updatedName: string, updatedKeywords: string[]) => {
     try {
       await updateWatchList(id, updatedName, updatedKeywords);
-      alert("Watchlist actualizada.");
+      toast.success("Watchlist actualizada.");
       setPage(1); // Refresh the list
       setIsModalOpen(false);
       setEditingWatchList(null); // Clear editing data
@@ -76,20 +78,19 @@ export default function HomePage() {
       });
     } catch (err: unknown) {
       if (err instanceof Error) {
-        alert(err.message);
+        toast.error(`Error: ${err.message}`);
       } else {
-        alert("An unexpected error occurred.");
+        toast.error("An unexpected error occurred.");
       }
     }
   };
 
-  // Función para generar texto aleatorio
+  // Función para generar texto aleatorio desde la ia
   const generarTextoAleatorio = async () => {
     const randomText = await simulateEvent();
     console.log(randomText);
     return randomText;
   };
-
 
   // Función para simular eventos
   const handleSimularEventos = async () => {
@@ -98,8 +99,12 @@ export default function HomePage() {
       const textoAleatorio = await generarTextoAleatorio();
       try {
         await analyzeText(textoAleatorio);
+        getWatchLists(1).then((res: Pagination<WatchList>) => {
+          setWatchlists(res.data);
+          setTotalPages(res.pagination.totalPages);
+        });
       } catch {
-        alert("Hubo un error al analizar el evento.");
+        toast.error("Hubo un error al analizar el evento."); // Mostrar mensaje de error
       }
     }, 5000);
 
@@ -127,7 +132,7 @@ export default function HomePage() {
               disabled={isSimulating}
               className="bg-green-600 text-white py-3 px-6 rounded hover:bg-green-700 disabled:bg-gray-400"
             >
-              {isSimulating ? "Simulando..." : "Simular Evento"}
+              {isSimulating ? "Simulando por favor espere..." : "Iniciar simulación de eventos de ataque"}
             </button>
           </div>
 
@@ -166,7 +171,7 @@ export default function HomePage() {
               onClick={() => setPage(page - 1)}
               className="bg-blue-500 text-white py-2 px-4 rounded disabled:bg-gray-400"
             >
-              Prev
+              Atrás
             </button>
             <span className="text-xl">
               {page}/{totalPages}
@@ -176,7 +181,7 @@ export default function HomePage() {
               onClick={() => setPage(page + 1)}
               className="bg-blue-500 text-white py-2 px-4 rounded disabled:bg-gray-400"
             >
-              Next
+              Siguiente
             </button>
           </div>
         </div>
@@ -194,6 +199,7 @@ export default function HomePage() {
         onEdit={handleUpdate}
         initialData={editingWatchList ?? undefined}
       />
+      <ToastContainer position="top-right" autoClose={5000} hideProgressBar={false} />
     </div>
   );
 }
